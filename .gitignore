@@ -1,0 +1,66 @@
+# ---- build outputs ----
+target/
+obj/
+out/
+dist/
+dist-release/
+node_modules/
+*.idsig
+__pycache__/
+*.pyc
+
+# ---- signing material (never commit) ----
+*.jks
+*.keystore
+*.p12
+*.pass
+launcher/keystore/
+
+# ---- vendor / proprietary binaries and pulled device files ----
+# PixaStream ships a patcher, not the patched library: bring your own libhiwfd.so.
+*.so
+*.apk
+*.aab
+*.jar
+*.dex
+*.class
+*.odex
+*.vdex
+
+# ---- device dumps (numbers are summarised in docs/MEASUREMENTS.md) ----
+pre_state.txt
+keystone_golden.txt
+bench_*.txt
+*.dump
+*.props
+getprop*.txt
+logcat*.txt
+dumpsys*.txt
+bugreport*
+
+# ---- test media and capture output ----
+pixacast/verify/
+*.h264
+*.hevc
+*.es
+*.pcm
+*.wav
+*.mkv
+*.mp4
+*.nut
+*.ts
+*.pts.csv
+
+# ---- scratch / editor / OS ----
+*.log
+*.tmp
+*.bak
+*.orig
+*.swp
+.env
+.env.*
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

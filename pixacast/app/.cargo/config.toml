@@ -1,0 +1,6 @@
+[build]
+# MinGW windres passes the build-script output folder to its preprocessor unquoted, so a target folder
+# whose path has a space (e.g. "D:\my projects\...") fails with "cc1.exe: fatal error: projects\...: No such file".
+# Build outside the project, in a folder without spaces. Change this to any space-free folder you like, or
+# remove it if your clone is already in a path without spaces.
+target-dir = "C:/pxbuild/pixacast-app"

@@ -1,0 +1,13 @@
+# Projector: HiSilicon Hi3751 (Cortex-A53), 32-bit Android 12 userland (armeabi-v7a).
+# Fully static musl binary linked by the rust-lld that ships with rustup: no NDK needed.
+[build]
+target = "armv7-unknown-linux-musleabihf"
+
+[target.armv7-unknown-linux-musleabihf]
+linker = "rust-lld"
+rustflags = [
+  "-C", "linker-flavor=ld.lld",
+  "-C", "link-self-contained=yes",
+  "-C", "target-feature=+crt-static",
+  "-C", "relocation-model=static",
+]

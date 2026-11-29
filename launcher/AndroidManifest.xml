@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.pixaos.launcher"
+    android:versionCode="1"
+    android:versionName="1.0.0">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- PixaCast receiver: TCP 47800 / UDP 47801, always-on foreground service, and the
+         background start of the cast screen. SYSTEM_ALERT_WINDOW is granted once at install
+         time with 'appops set com.pixaos.launcher SYSTEM_ALERT_WINDOW allow' (Android 12
+         background-activity-start exemption); the full-screen intent is the fallback. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="PixaOS"
+        android:icon="@drawable/ic_launcher"
+        android:banner="@drawable/banner"
+        android:theme="@style/Theme.Pixa"
+        android:hardwareAccelerated="true"
+        android:allowBackup="false"
+        android:largeHeap="false"
+        android:supportsRtl="false"
+        android:extractNativeLibs="false">
+
+        <!-- Handoff (verified in the nlprovision dex): startHomeActivity() starts
+             new Intent().setPackage(vendor.newlink.launcher.package) [no action, no
+             category, flags NO_ANIMATION|NEW_TASK] or, if that prop is empty, the
+             first HOME activity from queryIntentActivities(MAIN+HOME) (nlprovision and
+             tv.settings skipped; system apps sort first, so that is the stock
+             com.newlink.overseaslauncher, never us).
+             - This must stay the ONLY activity with category DEFAULT: on API 31 an
+               action-less setPackage() intent matches any filter that has DEFAULT.
+             - The HOME filter below does NOT get PixaOS selected. Deployed instead via
+               nlprovision's remembered home: /data/data/com.newlink.nlprovision/
+               wtp.memory.home = "com.pixaos.launcher;com.pixaos.launcher.HomeActivity"
+               (read on every HOME press; written as root, owner system).
+             - The handoff intent has no HOME category, so this runs as a STANDARD
+               activity type without home-process LMK protection: expect cold starts
+               (hence the model cache and persisted focus in HomeActivity).
+             - NEVER add android:resumeWhilePausing here. On this HiSilicon/Newlink WM
+               build a cold start with it leaves the new Task's SurfaceFlinger layer
+               hidden (flags=0x1) although WM reports it visible and HAS_DRAWN: screen
+               stays black, InputDispatcher sees no visible window (FocusRequest
+               NOT_VISIBLE) and the launch ends in an ANR "no focused window". -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustNothing|stateAlwaysHidden"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- PixaCast. No intent filters (HomeActivity must stay the only DEFAULT activity).
+             CastActivity lives in its own task so that finishing it reveals whatever was in
+             front before the cast (YouTube, home, ...). NEVER add resumeWhilePausing. -->
+        <activity
+            android:name=".CastActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.pixaos.launcher.cast"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.PixaCast"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode" />
+
+        <activity
+            android:name=".CastInfoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode" />
+
+        <service
+            android:name=".CastService"
+            android:exported="false"
+            android:stopWithTask="false" />
+    </application>
+</manifest>

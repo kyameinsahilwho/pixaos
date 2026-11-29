@@ -1,0 +1,37 @@
+[package]
+name = "pixacast-ff"
+version = "0.1.0"
+edition = "2021"
+description = "PixaCast v1 quick sender: ffmpeg Quick Sync screen encode + WASAPI loopback audio over the PXC1 protocol"
+
+[[bin]]
+name = "pixacast-ff"
+path = "src/main.rs"
+
+[dependencies]
+# Shared protocol library (framing, Annex-B helpers, JSON) from the reference receiver crate.
+pixacast-refrecv = { path = "../refrecv" }
+
+[dependencies.windows]
+version = "0.61"
+features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_System_Console",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  "Win32_System_Performance",
+  "Win32_Media_Audio",
+  "Win32_Networking_WinSock",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Graphics_Gdi",
+  "Win32_System_LibraryLoader",
+]
+
+[profile.release]
+opt-level = 3
+debug = false
+strip = true

@@ -1,0 +1,22 @@
+[package]
+name = "pixaks"
+version = "0.1.0"
+edition = "2021"
+description = "PixaKeystone: accelerometer-driven exact keystone for the PixaPlay (Hi3751) projector"
+
+[lib]
+name = "pixaks"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pixaks"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

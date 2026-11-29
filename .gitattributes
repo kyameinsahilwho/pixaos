@@ -1,0 +1,38 @@
+# Normalise all text to LF in the repo and in checkouts (shell scripts run on Android and in Git Bash).
+* text=auto eol=lf
+
+# Windows-only launchers keep CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary formats (never diffed or converted).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.webp binary
+*.so binary
+*.apk binary
+*.aab binary
+*.jar binary
+*.dex binary
+*.class binary
+*.jks binary
+*.keystore binary
+*.p12 binary
+*.exe binary
+*.dll binary
+*.zip binary
+*.7z binary
+*.mkv binary
+*.mp4 binary
+*.h264 binary
+*.hevc binary
+*.wav binary
+*.pcm binary
+*.ttf binary
+*.woff binary
+*.woff2 binary

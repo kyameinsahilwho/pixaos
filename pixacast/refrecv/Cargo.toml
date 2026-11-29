@@ -1,0 +1,25 @@
+[package]
+name = "pixacast-refrecv"
+version = "0.1.0"
+edition = "2021"
+description = "PixaCast v1 wire protocol (PROTOCOL.md) + PC reference receiver and test sender"
+
+# No external dependencies on purpose: std only, builds offline on x86_64-pc-windows-gnu.
+[dependencies]
+
+[lib]
+name = "pixacast_proto"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pixacast-refrecv"
+path = "src/main.rs"
+
+[[bin]]
+name = "pixacast-testsend"
+path = "src/bin/testsend.rs"
+
+[profile.release]
+opt-level = 3
+debug = false
+strip = true

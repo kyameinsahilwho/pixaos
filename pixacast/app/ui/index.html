@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixaCast</title>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body data-phase="idle" data-proj="searching">
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="12" r="3.5"/><path d="M10 10.2 18.5 6v12L10 13.8"/><path d="M21 5v14"/></svg>
+    <span>PixaCast</span>
+  </div>
+  <div class="state" id="state" role="status" aria-live="polite"><i class="dot"></i><span id="state-text">Searching</span></div>
+</header>
+
+<main id="main">
+  <section class="stage" aria-label="Projector">
+    <div class="scene-box">
+    <svg class="scene" id="scene" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="beam-g" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" style="stop-color:var(--beam);stop-opacity:.95"/>
+          <stop offset="1" style="stop-color:var(--beam);stop-opacity:.18"/>
+        </linearGradient>
+      </defs>
+      <polygon class="beam" points="44,40 318,8 318,88 44,56" fill="url(#beam-g)"/>
+      <rect class="wall" x="322" y="4" width="8" height="88" rx="4"/>
+      <circle class="lens-ring" cx="34" cy="48" r="17"/>
+      <circle class="lens-core" cx="34" cy="48" r="6.5"/>
+    </svg>
+    <!-- Light sweeping along the beam while casting: HTML layers moved by transform only, so the
+         compositor animates them without repainting (the SVG version cost ~8 % of a core). -->
+    <div class="streaks" aria-hidden="true"><i class="streak s1"></i><i class="streak s2"></i><i class="streak s3"></i></div>
+    </div>
+    <div class="proj">
+      <h1 id="proj-name">Searching for the projector</h1>
+      <p id="proj-sub">Looking on the laptop hotspot and this network.</p>
+    </div>
+  </section>
+
+  <section class="link" id="link">
+    <div class="row hotspot">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+      <div class="row-text">
+        <span class="row-title">Laptop hotspot</span>
+        <span class="row-sub" id="hs-sub">Checking</span>
+      </div>
+      <label class="switch" title="Windows Mobile hotspot">
+        <input type="checkbox" id="hs-toggle" data-action="hotspot" aria-label="Laptop hotspot">
+        <span class="knob"></span>
+      </label>
+    </div>
+    <div class="join" id="join" hidden>
+      <p>On the PixaPlay, open Wi-Fi and join <b id="join-ssid"></b>.</p>
+      <div class="pass">
+        <span class="pass-label">Password</span>
+        <code id="join-pass"></code>
+        <button class="ghost small" data-action="copy-pass" id="copy-pass" type="button">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span aria-live="polite">Copy</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <button class="primary" id="cast" data-action="cast" type="button" aria-disabled="true" aria-describedby="proj-sub">
+    <span id="cast-label">Cast screen</span>
+  </button>
+  <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+
+  <section class="options" id="options" aria-label="Cast options">
+    <div class="opt-row">
+      <div class="seg" role="radiogroup" aria-label="Quality" id="seg-quality">
+        <button type="button" role="radio" data-action="quality" data-v="balanced">Balanced<small>8 Mbps</small></button>
+        <button type="button" role="radio" data-action="quality" data-v="high">High<small>12 Mbps</small></button>
+        <button type="button" role="radio" data-action="quality" data-v="max">Max<small>16 Mbps</small></button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Frame rate" id="seg-fps">
+        <button type="button" role="radio" data-action="fps" data-v="30">30<small>fps</small></button>
+        <button type="button" role="radio" data-action="fps" data-v="60">60<small>fps</small></button>
+      </div>
+    </div>
+    <div class="opt-row toggles">
+      <label class="check"><span class="switch"><input type="checkbox" id="opt-audio" data-action="audio"><span class="knob"></span></span>Sound</label>
+      <label class="check" id="hevc-label" title="Smaller stream at the same quality. Turn off if the picture stutters."><span class="switch"><input type="checkbox" id="opt-hevc" data-action="hevc"><span class="knob"></span></span>HEVC</label>
+    </div>
+    <div class="opt-row">
+      <label class="source">
+        <span class="visually-hidden">What to cast</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <select id="opt-source" data-change="source"><option value="">Entire screen</option></select>
+      </label>
+    </div>
+  </section>
+
+  <section class="live" id="live" aria-label="Live cast" hidden>
+    <div class="clock"><span id="elapsed">0:00</span><small id="live-what">Balanced, 30 fps</small></div>
+    <dl class="stats">
+      <div><dt>Frame rate</dt><dd><span id="st-fps">-</span><small>fps</small></dd></div>
+      <div><dt>Bitrate</dt><dd><span id="st-mbps">-</span><small>Mbps</small></dd></div>
+      <div title="How far ahead the projector is; below 60 ms the Wi-Fi isn't keeping up"><dt>Buffer</dt><dd><span id="st-buf">-</span><small>ms</small></dd></div>
+      <div title="Frames the laptop or projector skipped"><dt>Dropped</dt><dd><span id="st-drops">-</span></dd></div>
+      <div title="Round trip from the laptop to the projector and back"><dt>Ping</dt><dd><span id="st-rtt">-</span><small>ms</small></dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer class="foot" id="foot" hidden><span id="foot-keys"></span> starts or stops casting from any app.</footer>
+</body>
+</html>
