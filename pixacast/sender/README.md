@@ -31,12 +31,13 @@ ntdll and the api-ms-win-* set.
 ## Projector remote
 
 During a cast, OK toggles play/pause, Left skips back 10 seconds and Right skips
-forward 10 seconds. Hold either direction to repeat the skip faster over time.
+forward 10 seconds. Hold either direction for about a second to jump two minutes
+once. Release the button before making another jump.
 Back on the projector remote ends the cast.
 
 The sender controls the current Windows media session. Seeking requires the player
 to expose a seekable timeline. For VLC 3, keep its window in the foreground and use
-its default hotkeys and short-jump duration.
+its default hotkeys and short- and medium-jump durations.
 
 ## Usage
 

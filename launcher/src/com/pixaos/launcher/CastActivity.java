@@ -10,7 +10,6 @@ import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -31,6 +30,7 @@ import android.widget.TextView;
  */
 public final class CastActivity extends Activity implements SurfaceHolder.Callback {
     private static final String TAG = CastSession.TAG;
+    private static final long SEEK_HOLD_MS = 900;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private CastSession session;
@@ -41,19 +41,11 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
     private AudioManager am;
     private AudioFocusRequest focus;
     private int seekKey;
-    private long seekStarted;
 
     private final Runnable hideOsd = () -> osd.animate().alpha(0f).setDuration(400).start();
-    private final Runnable repeatSeek = new Runnable() {
-        @Override
-        public void run() {
-            if (seekKey == 0 || !hasWindowFocus() || !sendSeek(seekKey)) {
-                stopSeeking();
-                return;
-            }
-            long held = SystemClock.uptimeMillis() - seekStarted;
-            h.postDelayed(this, held >= 3000 ? 140 : held >= 1500 ? 240 : 360);
-        }
+    private final Runnable holdSeek = () -> {
+        if (seekKey != 0 && hasWindowFocus()) sendSeek(seekKey, true);
+        seekKey = 0;
     };
     private final Runnable tickStats = new Runnable() {
         @Override
@@ -226,12 +218,10 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (down && e.getRepeatCount() == 0) {
                     stopSeeking();
-                    if (sendSeek(key)) {
-                        seekKey = key;
-                        seekStarted = SystemClock.uptimeMillis();
-                        h.postDelayed(repeatSeek, 500);
-                    }
+                    seekKey = key;
+                    if (session != null && session.senderLongSeek) h.postDelayed(holdSeek, SEEK_HOLD_MS);
                 } else if (e.getAction() == KeyEvent.ACTION_UP && seekKey == key) {
+                    if (!e.isCanceled()) sendSeek(key, false);
                     stopSeeking();
                 }
                 return true;
@@ -256,14 +246,19 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
         if (!focused) stopSeeking();
     }
 
-    private boolean sendSeek(int key) {
-        return session != null && session.mediaControl(key == KeyEvent.KEYCODE_DPAD_LEFT
-                ? CastSession.MEDIA_BACK : CastSession.MEDIA_FORWARD);
+    private void sendSeek(int key, boolean longSeek) {
+        CastSession s = session;
+        if (s == null) return;
+        if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+            s.mediaControl(longSeek ? CastSession.MEDIA_BACK_LONG : CastSession.MEDIA_BACK);
+        } else {
+            s.mediaControl(longSeek ? CastSession.MEDIA_FORWARD_LONG : CastSession.MEDIA_FORWARD);
+        }
     }
 
     private void stopSeeking() {
         seekKey = 0;
-        h.removeCallbacks(repeatSeek);
+        h.removeCallbacks(holdSeek);
     }
 
     private void toggleStats() {

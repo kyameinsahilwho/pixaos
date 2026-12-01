@@ -71,6 +71,8 @@ pub enum MediaControl {
     Toggle,
     Back,
     Forward,
+    BackLong,
+    ForwardLong,
 }
 
 impl MediaControl {
@@ -79,6 +81,8 @@ impl MediaControl {
             [1] => Some(Self::Toggle),
             [2] => Some(Self::Back),
             [3] => Some(Self::Forward),
+            [4] => Some(Self::BackLong),
+            [5] => Some(Self::ForwardLong),
             _ => None,
         }
     }

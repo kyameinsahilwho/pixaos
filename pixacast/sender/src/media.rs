@@ -1,4 +1,4 @@
-//! Handle the projector's three media commands off the casting thread.
+//! Handle projector media commands off the casting thread.
 
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{sync_channel, SyncSender};
@@ -23,7 +23,6 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
 const TICKS_PER_SECOND: i64 = 10_000_000;
-const SEEK_STEP: i64 = 10 * TICKS_PER_SECOND;
 
 pub fn start(shared: Arc<crate::Shared>) -> SyncSender<MediaControl> {
     let (tx, rx) = sync_channel(1);
@@ -124,7 +123,13 @@ fn control_session(
         let elapsed = if updated > 0 { ticks.saturating_sub(updated).max(0) } else { 0 };
         timeline.Position()?.Duration.saturating_add((elapsed as f64 * rate) as i64)
     };
-    let delta = if action == MediaControl::Forward { SEEK_STEP } else { -SEEK_STEP };
+    let delta = match action {
+        MediaControl::Back => -10,
+        MediaControl::Forward => 10,
+        MediaControl::BackLong => -120,
+        MediaControl::ForwardLong => 120,
+        MediaControl::Toggle => unreachable!(),
+    } * TICKS_PER_SECOND;
     let target = position.clamp(min, max).saturating_add(delta).clamp(min, max);
     let accepted = session.TryChangePlaybackPositionAsync(target)?.get()?;
     *pending = accepted.then_some(PendingSeek {
@@ -173,15 +178,24 @@ fn foreground_vlc(action: MediaControl) -> Option<bool> {
                 keyboard(VK_SPACE, KEYEVENTF_KEYUP),
             ]));
         }
-        MediaControl::Back => VK_LEFT,
-        MediaControl::Forward => VK_RIGHT,
+        MediaControl::Back | MediaControl::BackLong => VK_LEFT,
+        MediaControl::Forward | MediaControl::ForwardLong => VK_RIGHT,
     };
-    Some(send(&[
-        keyboard(VK_MENU, KEYBD_EVENT_FLAGS(0)),
+    let long_seek = matches!(action, MediaControl::BackLong | MediaControl::ForwardLong);
+    let modifier = if long_seek { VK_CONTROL } else { VK_MENU };
+    let keys = [
+        keyboard(modifier, KEYBD_EVENT_FLAGS(0)),
         keyboard(key, KEYEVENTF_EXTENDEDKEY),
         keyboard(key, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP),
-        keyboard(VK_MENU, KEYEVENTF_KEYUP),
-    ]))
+        keyboard(modifier, KEYEVENTF_KEYUP),
+    ];
+    let first = send(&keys);
+    if first && long_seek {
+        // VLC's default medium jump is 60 seconds. Let the player apply it before the second one.
+        thread::sleep(Duration::from_millis(150));
+        return Some(send(&keys));
+    }
+    Some(first)
 }
 
 fn keyboard(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {

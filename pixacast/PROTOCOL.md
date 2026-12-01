@@ -93,7 +93,7 @@ sender                                   receiver (listening on :47800)
 | 0x32 | STATS | R to S | JSON, section 8.2 |
 | 0x33 | REQ_IDR | R to S | empty |
 | 0x34 | REQ_BITRATE | R to S | u32 kbps (0 = remove the cap) |
-| 0x35 | MEDIA_CONTROL | R to S | one byte: 1 = play/pause, 2 = back 10 s, 3 = forward 10 s |
+| 0x35 | MEDIA_CONTROL | R to S | one byte: 1 = play/pause, 2 = back 10 s, 3 = forward 10 s, 4 = back 120 s, 5 = forward 120 s |
 | 0x3F | BYE | both | JSON `{"reason":"..."}` |
 | 0x7F | PAD | S to R | filler for the link test; content ignored, bytes counted |
 
@@ -116,7 +116,8 @@ A receiver MUST skip (read and discard) any message type it does not know. A mes
 | `video` | string[] | Codecs the sender can encode: `"h264"`, `"hevc"` |
 | `audio` | string[] | Audio formats the sender can produce; v1 has only `"pcm_s16le"` |
 | `max` | object | Optional. The largest `w`/`h`/`fps` the sender can produce |
-| `media_control` | boolean | Optional. Only send MEDIA_CONTROL after CONFIG if the sender advertises `true`. Use zero flags. A held direction sends repeated single-step commands. Ignore malformed or unsupported commands. |
+| `media_control` | boolean | Optional. Only send MEDIA_CONTROL after CONFIG if the sender advertises `true`. Use zero flags. Ignore malformed or unsupported commands. |
+| `media_control_long_seek` | boolean | Optional. Only send MEDIA_CONTROL codes 4 and 5 if the sender advertises `true`. |
 
 ### 6.2 HELLO_ACK (receiver capabilities and verdict)
 

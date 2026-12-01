@@ -773,6 +773,7 @@ fn run(o: Opts) -> i32 {
         ("video", json::strs(&["h264", "hevc"])),
         ("audio", json::strs(&["pcm_s16le"])),
         ("media_control", Value::Bool(true)),
+        ("media_control_long_seek", Value::Bool(true)),
         ("max", json::obj(vec![("w", json::ni(1280)), ("h", json::ni(720)), ("fps", json::ni(60))])),
     ]);
     let mut hs = encode_preamble().to_vec();

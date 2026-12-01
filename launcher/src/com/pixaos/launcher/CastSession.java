@@ -59,6 +59,7 @@ final class CastSession {
     static final int T_PING = 0x30, T_PONG = 0x31, T_STATS = 0x32, T_REQ_IDR = 0x33, T_REQ_BITRATE = 0x34;
     static final int T_MEDIA_CONTROL = 0x35;
     static final byte MEDIA_TOGGLE = 1, MEDIA_BACK = 2, MEDIA_FORWARD = 3;
+    static final byte MEDIA_BACK_LONG = 4, MEDIA_FORWARD_LONG = 5;
     static final int T_BYE = 0x3F, T_PAD = 0x7F;
     static final int F_KEY = 1, F_DISCONT = 2;
 
@@ -112,6 +113,7 @@ final class CastSession {
     volatile String senderName = "Laptop";
     volatile boolean helloOk, configured;
     private volatile boolean senderMediaControl;
+    volatile boolean senderLongSeek;
 
     // CONFIG (written by the net thread only)
     volatile boolean hasVideo, hasAudio;
@@ -341,6 +343,7 @@ final class CastSession {
         vq = new VideoQueue(VIDEO_RING);
         aq = new AudioQueue(AUDIO_SLOTS);
         senderMediaControl = j.optBoolean("media_control", false);
+        senderLongSeek = senderMediaControl && j.optBoolean("media_control_long_seek", false);
         helloOk = true;
         sendJson(T_HELLO_ACK, helloAck(true, "", rxName, rxId));
         synchronized (surfLock) {
