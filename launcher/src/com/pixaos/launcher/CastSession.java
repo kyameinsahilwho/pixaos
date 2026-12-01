@@ -31,6 +31,8 @@ import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 /**
  * One PixaCast v1 ("PXC1") receiver session, implementing pixacast/PROTOCOL.md.
@@ -55,6 +57,8 @@ final class CastSession {
     static final int T_HELLO = 0x01, T_HELLO_ACK = 0x02, T_CONFIG = 0x03;
     static final int T_VIDEO = 0x10, T_AUDIO = 0x20;
     static final int T_PING = 0x30, T_PONG = 0x31, T_STATS = 0x32, T_REQ_IDR = 0x33, T_REQ_BITRATE = 0x34;
+    static final int T_MEDIA_CONTROL = 0x35;
+    static final byte MEDIA_TOGGLE = 1, MEDIA_BACK = 2, MEDIA_FORWARD = 3;
     static final int T_BYE = 0x3F, T_PAD = 0x7F;
     static final int F_KEY = 1, F_DISCONT = 2;
 
@@ -96,6 +100,7 @@ final class CastSession {
     private final byte[] ping = new byte[8];         // ctl thread
     private byte[] ctl = new byte[2048];             // control payloads (net thread)
     private final Object wlock = new Object();
+    private final ArrayBlockingQueue<Byte> mediaControls = new ArrayBlockingQueue<>(4);
     private boolean wclosed;                          // under wlock
 
     volatile boolean running = true;   // media threads
@@ -106,6 +111,7 @@ final class CastSession {
     volatile String endReason = "";
     volatile String senderName = "Laptop";
     volatile boolean helloOk, configured;
+    private volatile boolean senderMediaControl;
 
     // CONFIG (written by the net thread only)
     volatile boolean hasVideo, hasAudio;
@@ -334,6 +340,7 @@ final class CastSession {
         }
         vq = new VideoQueue(VIDEO_RING);
         aq = new AudioQueue(AUDIO_SLOTS);
+        senderMediaControl = j.optBoolean("media_control", false);
         helloOk = true;
         sendJson(T_HELLO_ACK, helloAck(true, "", rxName, rxId));
         synchronized (surfLock) {
@@ -525,6 +532,10 @@ final class CastSession {
 
     // ------------------------------------------------------------------ sending
 
+    boolean mediaControl(byte action) {
+        return running && configured && senderMediaControl && mediaControls.offer(action);
+    }
+
     private boolean send(int type, int flags, byte[] p, int off, int len) {
         synchronized (wlock) {
             if (wclosed || out == null) return false;
@@ -664,12 +675,13 @@ final class CastSession {
         int secs = 0;
         final StringBuilder sb = new StringBuilder(512);
         while (!ended) {
-            long w = next - SystemClock.uptimeMillis();
-            if (w > 0) {
-                try {
-                    Thread.sleep(w);
-                } catch (InterruptedException ignored) {
+            long w = Math.max(0, next - SystemClock.uptimeMillis());
+            try {
+                Byte action = mediaControls.poll(w, TimeUnit.MILLISECONDS);
+                if (action != null && running) {
+                    send(T_MEDIA_CONTROL, 0, new byte[]{action}, 0, 1);
                 }
+            } catch (InterruptedException ignored) {
             }
             if (ended) break;
             long up = SystemClock.uptimeMillis();

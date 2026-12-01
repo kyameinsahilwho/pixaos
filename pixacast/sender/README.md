@@ -28,6 +28,16 @@ cargo build --release     # target/release/pixacast.exe (about 1.5 MB, imports s
 ole32, oleaut32, d3d11, dxgi, mfplat, propsys, user32, ws2_32, userenv, bcryptprimitives,
 ntdll and the api-ms-win-* set.
 
+## Projector remote
+
+During a cast, OK toggles play/pause, Left skips back 10 seconds and Right skips
+forward 10 seconds. Hold either direction to repeat the skip faster over time.
+Back on the projector remote ends the cast.
+
+The sender controls the current Windows media session. Seeking requires the player
+to expose a seekable timeline. For VLC 3, keep its window in the foreground and use
+its default hotkeys and short-jump duration.
+
 ## Usage
 
 ```

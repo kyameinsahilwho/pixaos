@@ -10,6 +10,7 @@ import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -39,8 +40,21 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
     private float d;
     private AudioManager am;
     private AudioFocusRequest focus;
+    private int seekKey;
+    private long seekStarted;
 
     private final Runnable hideOsd = () -> osd.animate().alpha(0f).setDuration(400).start();
+    private final Runnable repeatSeek = new Runnable() {
+        @Override
+        public void run() {
+            if (seekKey == 0 || !hasWindowFocus() || !sendSeek(seekKey)) {
+                stopSeeking();
+                return;
+            }
+            long held = SystemClock.uptimeMillis() - seekStarted;
+            h.postDelayed(this, held >= 3000 ? 140 : held >= 1500 ? 240 : 360);
+        }
+    };
     private final Runnable tickStats = new Runnable() {
         @Override
         public void run() {
@@ -92,6 +106,7 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
         super.onNewIntent(intent);
         CastSession s = CastService.current;
         if (s != null && s != session) {
+            stopSeeking();
             CastSession old = session;
             if (old != null) {
                 old.onEndUi = null;
@@ -168,6 +183,7 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
 
     @Override
     protected void onStop() {
+        stopSeeking();
         super.onStop();
         if (am != null && focus != null) {
             try {
@@ -195,7 +211,8 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-        switch (e.getKeyCode()) {
+        int key = e.getKeyCode();
+        switch (key) {
             case KeyEvent.KEYCODE_BACK:
             case KeyEvent.KEYCODE_ESCAPE:
                 if (!down && !e.isCanceled()) endCast("user");
@@ -205,16 +222,48 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
             case KeyEvent.KEYCODE_GUIDE:
                 if (down && e.getRepeatCount() == 0) toggleStats();
                 return true;
-            case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (down && e.getRepeatCount() == 0) {
+                    stopSeeking();
+                    if (sendSeek(key)) {
+                        seekKey = key;
+                        seekStarted = SystemClock.uptimeMillis();
+                        h.postDelayed(repeatSeek, 500);
+                    }
+                } else if (e.getAction() == KeyEvent.ACTION_UP && seekKey == key) {
+                    stopSeeking();
+                }
+                return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                if (down && e.getRepeatCount() == 0 && session != null) {
+                    session.mediaControl(CastSession.MEDIA_TOGGLE);
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
                 return true; // nothing to navigate; volume and HOME keep their system meaning
             default:
                 return super.dispatchKeyEvent(e);
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused) stopSeeking();
+    }
+
+    private boolean sendSeek(int key) {
+        return session != null && session.mediaControl(key == KeyEvent.KEYCODE_DPAD_LEFT
+                ? CastSession.MEDIA_BACK : CastSession.MEDIA_FORWARD);
+    }
+
+    private void stopSeeking() {
+        seekKey = 0;
+        h.removeCallbacks(repeatSeek);
     }
 
     private void toggleStats() {
@@ -244,6 +293,7 @@ public final class CastActivity extends Activity implements SurfaceHolder.Callba
 
     private void finishCast() {
         if (ending) return;
+        stopSeeking();
         ending = true;
         finish();
         overridePendingTransition(0, 0);

@@ -9,6 +9,7 @@ mod capture;
 mod clock;
 mod encoder;
 mod gpu;
+mod media;
 mod vui;
 
 use std::collections::VecDeque;
@@ -771,6 +772,7 @@ fn run(o: Opts) -> i32 {
         ("id", json::s(&sender_id())),
         ("video", json::strs(&["h264", "hevc"])),
         ("audio", json::strs(&["pcm_s16le"])),
+        ("media_control", Value::Bool(true)),
         ("max", json::obj(vec![("w", json::ni(1280)), ("h", json::ni(720)), ("fps", json::ni(60))])),
     ]);
     let mut hs = encode_preamble().to_vec();
@@ -845,6 +847,7 @@ fn run(o: Opts) -> i32 {
     sh.log(format!("CONFIG {}", mk_cfg(seq, eff(cap_kbps)).to_json()));
 
     // threads
+    let media_tx = media::start(Arc::clone(&sh));
     let (enc_tx, enc_rx) = channel::<EncMsg>();
     {
         let ev = SendBox(enc.events.clone());
@@ -1043,6 +1046,11 @@ fn run(o: Opts) -> i32 {
                             seq += 1;
                             let _ = s.write_all(&encode_json(msg::CONFIG, now_us(), &mk_cfg(seq, k).to_json()));
                             sh.log(format!("net: REQ_BITRATE {} kbps -> effective {} kbps, CONFIG seq {}", cap_kbps, k, seq));
+                        }
+                    }
+                    msg::MEDIA_CONTROL if f.flags == 0 => {
+                        if let Some(action) = MediaControl::decode(&f.payload) {
+                            let _ = media_tx.try_send(action);
                         }
                     }
                     msg::BYE => {

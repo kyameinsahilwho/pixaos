@@ -35,6 +35,7 @@ pub mod msg {
     pub const STATS: u8 = 0x32;
     pub const REQ_IDR: u8 = 0x33;
     pub const REQ_BITRATE: u8 = 0x34;
+    pub const MEDIA_CONTROL: u8 = 0x35;
     pub const BYE: u8 = 0x3F;
     pub const PAD: u8 = 0x7F;
 }
@@ -58,9 +59,28 @@ pub fn type_name(t: u8) -> &'static str {
         msg::STATS => "STATS",
         msg::REQ_IDR => "REQ_IDR",
         msg::REQ_BITRATE => "REQ_BITRATE",
+        msg::MEDIA_CONTROL => "MEDIA_CONTROL",
         msg::BYE => "BYE",
         msg::PAD => "PAD",
         _ => "UNKNOWN",
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaControl {
+    Toggle,
+    Back,
+    Forward,
+}
+
+impl MediaControl {
+    pub fn decode(payload: &[u8]) -> Option<Self> {
+        match payload {
+            [1] => Some(Self::Toggle),
+            [2] => Some(Self::Back),
+            [3] => Some(Self::Forward),
+            _ => None,
+        }
     }
 }
 
