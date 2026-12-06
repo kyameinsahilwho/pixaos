@@ -187,7 +187,7 @@ fn pump_pcm_child(mut child: Child, tx: &Sender<Event>, stop: &AtomicBool, stats
     }
 }
 
-fn run_synth(tone: bool, tx: &Sender<Event>, stop: &Arc<AtomicBool>, stats: &Arc<AudioStats>) {
+fn run_synth(tone: bool, tx: &Sender<Event>, stop: &AtomicBool, stats: &AudioStats) {
     let mut tl = AudioTimeline::new(20_000);
     let mut phase = 0u64;
     let start_us = clock::now_us();
