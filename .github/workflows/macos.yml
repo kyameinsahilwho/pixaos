@@ -40,6 +40,14 @@ jobs:
           APPLE_TEAM_ID: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.APPLE_TEAM_ID || '' }}
         run: bash scripts/build-macos.sh
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixaCast-AppleSilicon-DMG
+          path: |
+            pixacast/macos/dist/*.dmg
+            pixacast/macos/dist/ffmpeg-*.tar.xz
+          if-no-files-found: error
+
       - name: Verify the mounted app with system paths only
         run: |
           mount="$(mktemp -d)"
@@ -49,10 +57,10 @@ jobs:
           trap 'hdiutil detach "$mount"' EXIT
           app="$mount/PixaCast.app"
           resources="$app/Contents/Resources"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/pixacast-app"
+          test "$(lipo -archs "$app/Contents/MacOS/pixacast-app")" = arm64
           for name in pixacast pixacast-audio ffmpeg; do
             test -x "$resources/$name"
-            lipo -verify_arch arm64 "$resources/$name"
+            test "$(lipo -archs "$resources/$name")" = arm64
             otool -L "$resources/$name"
             if otool -L "$resources/$name" | grep -E '/opt/homebrew|/usr/local|/Cellar/'; then
               echo "Unexpected external dependency in $name" >&2
@@ -74,11 +82,3 @@ jobs:
           sleep 1
           "$resources/pixacast" --ffmpeg "$(command -v ffmpeg)" --to 127.0.0.1:47821 --source testsrc --seconds 4 --stats
           wait "$receiver"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PixaCast-AppleSilicon-DMG
-          path: |
-            pixacast/macos/dist/*.dmg
-            pixacast/macos/dist/ffmpeg-*.tar.xz
-          if-no-files-found: error
