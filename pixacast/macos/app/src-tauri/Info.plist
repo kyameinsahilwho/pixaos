@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>PixaCast needs Screen Recording permission to mirror your Mac screen or window to your PixaPlay projector.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>PixaCast uses audio input (such as BlackHole) to stream system sound to your PixaPlay projector.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>PixaCast discovers and streams to your PixaPlay projector over your local Wi-Fi network or Mac Internet Sharing.</string>
+</dict>
+</plist>

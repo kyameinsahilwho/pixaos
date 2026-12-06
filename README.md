@@ -10,7 +10,7 @@ HiSilicon Hi3751, 1 GB RAM, Mali-450 GPU, Android 12 `userdebug`):
 | **PixaOS launcher** | An 80 KB pure-Java home screen built for D-pad use on a weak GPU: app rows, quick settings (Wi-Fi, Bluetooth, Keystone), and the PixaCast receiver. | [`launcher/`](launcher/) |
 | **PixaKeystone** | An exact auto-keystone daemon in Rust (static armv7 binary, no NDK). It reads the accelerometer, models the lens, and writes the largest 16:9 rectangle through the vendor's own keystone service. | [`rust/pixakeystone/`](rust/pixakeystone/) |
 | **PixaStream** | Makes the built-in Miracast sink ask for 720p30 (the panel's native size) instead of 1080p30. Ships as a patcher for your own copy of the library, bind-mounted at boot; the system partition is never written. | [`pixastream/`](pixastream/) |
-| **PixaCast** | Cast a Windows laptop's screen and sound to the projector at clean 720p: GPU capture and Quick Sync H.264 on the laptop, a lossless TCP stream, hardware decode on the projector. Includes the Windows app, a CLI sender, the protocol spec and a reference receiver. | [`pixacast/`](pixacast/) |
+| **PixaCast** | Cast a Windows PC or Mac to the projector at 720p over your local network. The Windows sender uses Quick Sync and the macOS sender uses VideoToolbox. | [Windows](pixacast/app/), [macOS](pixacast/macos/) |
 
 **Why.** Out of the box the projector has about 150 MB of free RAM, Google Play services is killed and
 restarted over and over, the stock launcher drops frames, the auto keystone leaves a trapezoid, and
@@ -28,6 +28,9 @@ Only tested on **one** Zebronics PixaPlay 72 Plus (Newlink `LT6XX`, `Hi3751V553`
 The PixaCast **Windows sender** needs Windows 10/11 with an Intel GPU (Quick Sync); it was tested on
 Windows 11 with Iris Xe. The **receiver** is part of the PixaOS launcher (any Android 12 device could run it,
 but only this projector was tested).
+
+The [**macOS sender**](pixacast/macos/) targets macOS 12 or later on Apple Silicon and Intel. It needs
+FFmpeg. Capturing system audio also requires an audio loopback driver such as BlackHole.
 
 ## Safety and rollback
 
@@ -139,7 +142,7 @@ sh pixastream/patch_libhiwfd.sh libhiwfd.so libhiwfd_720p30.so      # or: python
 Then follow [`pixastream/README.md`](pixastream/README.md) to place it under `/data/vendor/pixastream` and add
 the bind-mount block to the boot hook.
 
-### 5. PixaCast (Windows laptop to projector)
+### 5. PixaCast (computer to projector)
 
 1. Install the PixaOS launcher (step 2); it contains the receiver. No root needed.
 2. On Windows, install **PixaCast** from the release (`PixaCast_1.0.0_x64-setup.exe`, per-user, no admin
@@ -147,6 +150,10 @@ the bind-mount block to the boot hook.
    and casts with live stats. Connect the projector to the laptop hotspot once.
 3. Or use the CLI: `pixacast --to <projector-ip> --stats` ([`pixacast/sender/README.md`](pixacast/sender/README.md)),
    or the one-click script [`pixacast/PixaCast.cmd`](pixacast/PixaCast.cmd).
+
+On macOS, see the [release downloads](https://github.com/kyameinsahilwho/pixaos/releases/tag/v1.0.0)
+and the [macOS setup instructions](pixacast/macos/README.md). Put the Mac and the projector on the same
+network and grant PixaCast permission to record the screen.
 
 Build: [`pixacast/app/README.md`](pixacast/app/README.md) (Tauri v2, GNU toolchain) and
 [`pixacast/sender/README.md`](pixacast/sender/README.md). The wire protocol is

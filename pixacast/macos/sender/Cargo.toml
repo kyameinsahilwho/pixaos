@@ -1,0 +1,19 @@
+[package]
+name = "pixacast"
+version = "1.0.0"
+edition = "2021"
+description = "PixaCast v1 macOS sender: VideoToolbox screen encode + audio over the PXC1 protocol"
+
+[[bin]]
+name = "pixacast"
+path = "src/main.rs"
+
+[dependencies]
+pixacast-refrecv = { path = "../refrecv" }
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+debug = false
+lto = "thin"
+strip = true

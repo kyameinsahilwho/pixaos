@@ -1,0 +1,264 @@
+/* PixaCast: a dark screening room with one lamp. Neutrals are plum-tinted ink; the only warm colour is the
+   projector lamp (primary action, the beam, the live state). Green means "ready", red means "act now".
+   --faint is for strokes and decorative marks only; text uses --muted or stronger (WCAG AA in both themes). */
+
+:root {
+  color-scheme: light;
+  --bg: #f1eff4;
+  --surface: #ffffff;
+  --surface-2: #e7e3ee;
+  --line: rgba(40, 30, 55, 0.1);
+  --text: #1e1924;
+  --muted: rgba(30, 25, 36, 0.64);
+  --faint: rgba(30, 25, 36, 0.4);
+  --lamp: #b45309;
+  --lamp-hover: #9a4708;
+  --lamp-ink: #ffffff;
+  --beam: #f59e3b;
+  --beam-hi: #fff3dd;
+  --lens: #e2852a;
+  --lens-core: #f0a256;
+  --wall: #f7c98c;
+  --ok: #1f7a4c;
+  --danger: #b3261e;
+  --danger-bg: rgba(179, 38, 30, 0.08);
+  --focus: #6d4fd1;
+  --shadow: 0 1px 2px rgba(40, 30, 55, 0.06), 0 4px 14px rgba(40, 30, 55, 0.06);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #15121a;
+    --surface: #1f1a26;
+    --surface-2: #2a2433;
+    --line: rgba(255, 240, 225, 0.08);
+    --text: #f3ece3;
+    --muted: rgba(243, 236, 227, 0.64);
+    --faint: rgba(243, 236, 227, 0.4);
+    --lamp: #ffb45e;
+    --lamp-hover: #ffc47f;
+    --lamp-ink: #2a1606;
+    --beam: #ffb45e;
+    --beam-hi: #fff1dc;
+    --lens: #ff9a3e;
+    --lens-core: #fff1dc;
+    --wall: #ffd69a;
+    --ok: #7bd3a0;
+    --danger: #ff8a7a;
+    --danger-bg: rgba(255, 138, 122, 0.1);
+    --focus: #b9a6ff;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15121a;
+  --surface: #1f1a26;
+  --surface-2: #2a2433;
+  --line: rgba(255, 240, 225, 0.08);
+  --text: #f3ece3;
+  --muted: rgba(243, 236, 227, 0.64);
+  --faint: rgba(243, 236, 227, 0.4);
+  --lamp: #ffb45e;
+  --lamp-hover: #ffc47f;
+  --lamp-ink: #2a1606;
+  --beam: #ffb45e;
+  --beam-hi: #fff1dc;
+  --lens: #ff9a3e;
+  --lens-core: #fff1dc;
+  --wall: #ffd69a;
+  --ok: #7bd3a0;
+  --danger: #ff8a7a;
+  --danger-bg: rgba(255, 138, 122, 0.1);
+  --focus: #b9a6ff;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------------- header */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 0; }
+.brand { display: flex; align-items: center; gap: 8px; font: 600 15px/1 var(--font-display); letter-spacing: -0.01em; }
+.mark { width: 20px; height: 20px; fill: none; stroke: var(--lamp); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.state { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+body[data-proj="ready"] .dot { background: var(--ok); }
+body[data-proj="searching"] .dot { animation: pulse 1.6s ease-in-out infinite; }
+/* Not found / not answering: hollow, slowly pulsing - still searching every few seconds. */
+body[data-proj="notfound"] .dot, body[data-proj="noanswer"] .dot { animation: pulse 2.8s ease-in-out infinite; }
+body[data-proj="notfound"] .dot, body[data-proj="noanswer"] .dot, body[data-proj="nohotspot"] .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+body[data-phase="casting"] .dot { background: var(--lamp); box-shadow: 0 0 0 3px color-mix(in oklab, var(--lamp) 28%, transparent); }
+body[data-phase="starting"] .dot, body[data-phase="stopping"] .dot { background: var(--lamp); animation: pulse 0.9s ease-in-out infinite; }
+
+main { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 4px 20px 8px; display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------------------------------------------------------------- the stage: lens, beam, wall */
+.stage { display: flex; flex-direction: column; gap: 6px; }
+/* The box has the viewBox's aspect ratio, so the streak layer's % polygon lines up with the SVG beam. */
+.scene-box { position: relative; height: 84px; aspect-ratio: 360 / 96; margin: 0 auto; max-width: 100%; }
+.scene { width: 100%; height: 100%; display: block; overflow: visible; }
+.lens-ring { fill: none; stroke: var(--lens); stroke-width: 5; opacity: 0.45; transition: opacity 0.5s ease; }
+.lens-core { fill: var(--lens-core); opacity: 0.25; transition: opacity 0.5s ease; }
+.beam { opacity: 0; transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.wall { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 3 4; transition: fill 0.5s ease, stroke 0.5s ease; }
+.streaks {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
+  clip-path: polygon(12.22% 41.67%, 88.33% 8.33%, 88.33% 91.67%, 12.22% 58.33%);
+}
+.streak { position: absolute; inset: 0; transform: translateX(-30%); }
+.streak::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -5.6%; width: 19.4%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--beam-hi) 55%, transparent), transparent);
+}
+.s2::before { width: 12.8%; }
+.s3::before { width: 25%; }
+
+body[data-proj="searching"] .lens-core { animation: breathe 1.8s ease-in-out infinite; }
+body[data-proj="ready"] .lens-ring { opacity: 1; }
+body[data-proj="ready"] .lens-core { opacity: 0.9; }
+body[data-proj="ready"] .beam { opacity: 0.16; }
+body[data-proj="ready"] .wall { stroke: var(--wall); stroke-dasharray: none; }
+
+body[data-phase="starting"] .beam { opacity: 0.45; }
+body[data-phase="starting"] .lens-ring, body[data-phase="casting"] .lens-ring { opacity: 1; }
+body[data-phase="starting"] .lens-core, body[data-phase="casting"] .lens-core { opacity: 1; }
+body[data-phase="casting"] .beam { opacity: 0.85; }
+body[data-phase="casting"] .streaks { opacity: 1; }
+body[data-phase="casting"] .wall { fill: var(--wall); stroke: var(--wall); stroke-dasharray: none; filter: drop-shadow(0 0 6px color-mix(in oklab, var(--beam) 70%, transparent)); }
+body[data-phase="casting"] .s1 { animation: sweep 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+body[data-phase="casting"] .s2 { animation: sweep 4.6s cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite; }
+body[data-phase="casting"] .s3 { animation: sweep 5.8s cubic-bezier(0.45, 0, 0.55, 1) 2.6s infinite; }
+/* Nobody watches the sweep while working in another app (and it would be captured and sent along):
+   pause it while the window isn't focused; the lit beam stays. */
+body.away .streaks { opacity: 0; }
+body.away .streak { animation-play-state: paused; }
+body[data-phase="stopping"] .beam { opacity: 0.25; }
+
+@keyframes sweep { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes breathe { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.75; } }
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* The not-found help (hotspot name + password) needs the room: a slimmer stage keeps everything in view. */
+body[data-proj="notfound"] .scene-box, body[data-proj="nohotspot"] .scene-box { height: 50px; }
+body[data-proj="notfound"] main { gap: 10px; }
+
+.proj h1 { margin: 0; font: 600 19px/1.25 var(--font-display); letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj p { margin: 2px 0 0; color: var(--muted); }
+
+/* ---------------------------------------------------------------- hotspot + join help */
+.link { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 4px 14px; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.row > .ico { color: var(--muted); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-title { font-weight: 600; }
+.row-sub { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-sub.error { color: var(--danger); white-space: normal; -webkit-user-select: text; user-select: text; }
+/* The hotspot carries the cast: no switch to turn it off under it. */
+body:not([data-phase="idle"]) .hotspot .switch { display: none; }
+.join { border-top: 1px solid var(--line); padding: 10px 0 12px; }
+.join p { margin: 0 0 8px; color: var(--muted); }
+.join b { color: var(--text); font-weight: 600; white-space: nowrap; -webkit-user-select: text; user-select: text; }
+.pass { display: flex; align-items: center; gap: 10px; }
+.pass-label { color: var(--muted); font-size: 12.5px; }
+.pass code { font: 600 15px/1 var(--font); letter-spacing: 0.04em; -webkit-user-select: text; user-select: text; flex: 1; }
+
+/* ---------------------------------------------------------------- switch */
+.switch { position: relative; display: inline-flex; flex: none; width: 38px; height: 22px; cursor: pointer; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch .knob { width: 100%; height: 100%; border-radius: 11px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); transition: background 0.18s ease; }
+.switch .knob::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1), background 0.18s ease; }
+.switch input:checked + .knob { background: var(--lamp); box-shadow: none; }
+.switch input:checked + .knob::after { transform: translateX(16px); background: var(--lamp-ink); }
+.switch input:focus-visible + .knob { outline: 2px solid var(--focus); outline-offset: 2px; }
+.switch input:disabled, .switch input:disabled + .knob { cursor: default; opacity: 0.5; }
+.switch.busy .knob::after { animation: pulse 0.9s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------- buttons */
+.primary {
+  height: 52px; border: 0; border-radius: var(--r-md); cursor: pointer;
+  background: var(--lamp); color: var(--lamp-ink); font: 600 16px/1 var(--font-display); letter-spacing: -0.005em;
+  transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  flex: none;
+}
+.primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--lamp-hover); }
+.primary:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.985); }
+.primary:disabled, .primary[aria-disabled="true"] { background: var(--surface-2); color: var(--muted); cursor: default; }
+body[data-phase="casting"] .primary { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--lamp); }
+body[data-phase="casting"] .primary:hover { background: color-mix(in oklab, var(--lamp) 12%, transparent); }
+body[data-phase="starting"] .primary, body[data-phase="stopping"] .primary { cursor: progress; opacity: 0.8; }
+
+.ghost { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--text); border-radius: var(--r-sm); cursor: pointer; padding: 6px 10px; }
+.ghost:hover { background: var(--surface-2); }
+.ghost.small { font-size: 12.5px; padding: 5px 9px; box-shadow: inset 0 0 0 1px var(--line); }
+.ghost .ico { width: 15px; height: 15px; }
+
+.notice { margin: -4px 2px 0; color: var(--muted); font-size: 13px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.notice.error { color: var(--danger); background: var(--danger-bg); border-radius: var(--r-sm); padding: 8px 10px; margin: -4px 0 0; }
+
+/* ---------------------------------------------------------------- options */
+.options { display: flex; flex-direction: column; gap: 10px; transition: opacity 0.2s ease; }
+.options[inert] { opacity: 0.5; }
+.opt-row { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.opt-row > * { min-width: 0; }
+.seg { display: flex; background: var(--surface-2); border-radius: var(--r-md); padding: 3px; gap: 2px; }
+#seg-quality { flex: 1; }
+.seg button {
+  flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 6px 8px; cursor: pointer; white-space: nowrap;
+  color: var(--muted); font-weight: 600; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15;
+}
+.seg button small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.seg button:hover { color: var(--text); }
+.seg button[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+.seg button[aria-checked="true"] small { color: var(--muted); }
+.toggles { gap: 22px; padding: 2px 2px; }
+.check { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 500; }
+.source { flex: 1; display: flex; align-items: center; gap: 10px; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); border-radius: var(--r-md); padding: 0 6px 0 12px; height: 40px; }
+.source .ico { color: var(--muted); }
+.source select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; cursor: pointer; text-overflow: ellipsis; }
+.source select option { background: var(--surface); color: var(--text); }
+.source:focus-within { box-shadow: 0 0 0 2px var(--focus); }
+
+/* ---------------------------------------------------------------- live strip */
+.live { display: flex; flex-direction: column; gap: 10px; }
+.clock { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.clock span { font: 600 30px/1 var(--font-display); letter-spacing: -0.02em; }
+.clock small { color: var(--muted); font-size: 12.5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; background: var(--surface); border-radius: var(--r-md); box-shadow: var(--shadow); padding: 10px 4px; }
+.stats > div { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.stats > div + div { border-left: 1px solid var(--line); }
+.stats dt { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.stats dd { margin: 0; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.stats dd small { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 2px; }
+.stats .warn { color: var(--danger); }
+
+/* ---------------------------------------------------------------- footer */
+.foot { padding: 8px 20px 12px; color: var(--muted); font-size: 12px; }
+.foot kbd { font: 600 11px/1 var(--font); color: var(--muted); background: var(--surface-2); border-radius: 5px; padding: 3px 5px; margin-right: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

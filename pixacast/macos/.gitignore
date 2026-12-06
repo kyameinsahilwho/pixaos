@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Rust / Cargo
+target/
+**/target/
+*.rs.bk
+
+# Build outputs
+dist/
+*.dmg
+*.app/
+
+# Node / Tauri
+node_modules/
