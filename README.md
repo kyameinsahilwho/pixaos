@@ -29,8 +29,8 @@ The PixaCast **Windows sender** needs Windows 10/11 with an Intel GPU (Quick Syn
 Windows 11 with Iris Xe. The **receiver** is part of the PixaOS launcher (any Android 12 device could run it,
 but only this projector was tested).
 
-The [**macOS sender**](pixacast/macos/) targets macOS 12 or later on Apple Silicon and Intel. It needs
-FFmpeg. Capturing system audio also requires an audio loopback driver such as BlackHole.
+The [**macOS sender**](pixacast/macos/) targets macOS 12 or later. The release disk image is for Apple
+Silicon. It needs FFmpeg, and capturing system audio requires an audio loopback driver such as BlackHole.
 
 ## Safety and rollback
 

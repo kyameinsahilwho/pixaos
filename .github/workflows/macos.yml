@@ -17,15 +17,7 @@ permissions:
 
 jobs:
   macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x64
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 25
     defaults:
       run:
@@ -63,10 +55,10 @@ jobs:
           test "$#" -eq 1
           hdiutil verify "$1"
           version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")"
-          mv "$1" "dist/PixaCast-v${version}-macOS-${{ matrix.arch }}.dmg"
+          mv "$1" "dist/PixaCast-v${version}-macOS-arm64.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PixaCast-macOS-${{ matrix.arch }}
+          name: PixaCast-macOS-arm64
           path: pixacast/macos/dist/*.dmg
           if-no-files-found: error

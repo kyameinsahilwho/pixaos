@@ -1,17 +1,18 @@
 # PixaCast for macOS
 
-A standalone macOS screen & audio caster for the **Zeb-Pixaplay 72 Plus** projector running **PixaOS**, extracted from [pixaos](https://github.com/kyameinsahilwho/pixaos) and ported exclusively for macOS (Apple Silicon & Intel, macOS 12.0+).
+A macOS screen and audio caster for the **Zeb-Pixaplay 72 Plus** projector running **PixaOS**.
 
 It speaks the exact **PXC1 v1.0** wire protocol (`PROTOCOL.md`) using macOS **AVFoundation** screen capture and hardware **VideoToolbox** (`h264_videotoolbox` / `hevc_videotoolbox`) encoding, wrapped in a lightweight **Tauri v2** native desktop window.
 
 ## Downloads
 
 See the [PixaOS v1.0.0 release](https://github.com/kyameinsahilwho/pixaos/releases/tag/v1.0.0)
-for macOS downloads. To build from the source archive or this directory, follow the steps below.
+for the Apple Silicon disk image and source ZIP. To build from the source archive or this directory,
+follow the steps below.
 
 ## Requirements
 
-- **macOS 12.0+** (Apple Silicon M1/M2/M3/M4 or Intel)
+- **macOS 12.0+**
 - **Rust** (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`)
 - **ffmpeg** (`brew install ffmpeg`)
 - *(Optional, for system audio)* **BlackHole 2ch** (`brew install blackhole-2ch`) — PixaCast auto-detects BlackHole / Soundflower / Loopback. Without a virtual audio driver, PixaCast sends continuous digital silence so the projector's master clock stays locked.
@@ -42,7 +43,7 @@ When you start your first cast, macOS will ask for:
 This runs all unit tests, compiles the release sender, and packages `dist/PixaCast.app` and `dist/PixaCast_*.dmg`.
 
 The repository's [macOS workflow](https://github.com/kyameinsahilwho/pixaos/blob/main/.github/workflows/macos.yml)
-builds disk images on Apple Silicon and Intel and runs the PXC1 test against the reference receiver.
+builds the Apple Silicon disk image and runs the PXC1 test against the reference receiver.
 
 ## CLI Usage (Standalone Sender)
 
