@@ -145,9 +145,9 @@ the bind-mount block to the boot hook.
 ### 5. PixaCast (computer to projector)
 
 1. Install the PixaOS launcher (step 2); it contains the receiver. No root needed.
-2. On Windows, install **PixaCast** from the release (`PixaCast_1.0.0_x64-setup.exe`, per-user, no admin
-   prompt; or the portable zip). It shows and switches the laptop's Mobile Hotspot, finds the projector
-   and casts with live stats. Connect the projector to the laptop hotspot once.
+2. On Windows, run the [**PixaCast offline setup EXE**](https://github.com/kyameinsahilwho/pixaos/releases/download/v1.0.1-windows-x64/PixaCast_1.0.1_x64-setup.exe).
+   It includes the casting engine and WebView2 setup. PixaCast shows and switches the laptop's Mobile Hotspot,
+   finds the projector and casts with live stats. Connect the projector to the laptop hotspot once.
 3. Or use the CLI: `pixacast --to <projector-ip> --stats` ([`pixacast/sender/README.md`](pixacast/sender/README.md)),
    or the one-click script [`pixacast/PixaCast.cmd`](pixacast/PixaCast.cmd).
 

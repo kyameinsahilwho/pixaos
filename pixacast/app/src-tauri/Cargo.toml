@@ -1,6 +1,6 @@
 [package]
 name = "pixacast-app"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "PixaCast - cast this laptop's screen to the Zeb-Pixaplay projector (PixaOS)"
 build = "build.rs"

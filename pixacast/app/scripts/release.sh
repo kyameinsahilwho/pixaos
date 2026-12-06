@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Builds the PixaCast Windows release: the NSIS installer and the portable zip, into <repo>/dist-release.
-#   bash scripts/release.sh            (Git Bash; rustup stable-x86_64-pc-windows-gnu, MinGW windres, Node)
+#   bash scripts/release.sh [--installer-only]
+# Git Bash; rustup stable-x86_64-pc-windows-gnu, MinGW windres, Node.
 # Build folders live outside the project (MinGW windres fails in a path with a space), under $PXBUILD.
 # --remap-path-prefix keeps the builder's home folder and checkout path out of the panic messages in both exes.
 set -euo pipefail
+if [[ "$#" -gt 1 || ( "$#" -eq 1 && "$1" != --installer-only ) ]]; then
+  echo "Usage: $0 [--installer-only]" >&2
+  exit 2
+fi
 here="$(cd "$(dirname "$0")/.." && pwd)"          # pixacast/app
 repo="$(cd "$here/../.." && pwd)"                  # repo root
 PXBUILD="${PXBUILD:-C:/pxbuild}"
@@ -27,6 +32,11 @@ printf '{"bundle":{"resources":{"../../sender/target/release/pixacast.exe":null,
 rm -f "$override"
 setup="$PXBUILD/pixacast-app/release/bundle/nsis/PixaCast_${ver}_x64-setup.exe"
 cp "$setup" "$out/PixaCast_${ver}_x64-setup.exe"
+
+if [[ "$#" -eq 1 ]]; then
+  (cd "$out" && sha256sum "PixaCast_${ver}_x64-setup.exe")
+  exit 0
+fi
 
 echo "3/3 portable zip"
 stage="$(mktemp -d)"

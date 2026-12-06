@@ -8,15 +8,15 @@ native sender `pixacast.exe` (`../sender`) with live stats. Tauri v2, static `ui
 
 (Screenshots are of the UI with its browser mock backend, `ui/mock.js`, so they show placeholder values.)
 
-## Install (v1.0.0)
+## Install
 
-From the GitHub release:
+Download [**PixaCast_1.0.1_x64-setup.exe**](https://github.com/kyameinsahilwho/pixaos/releases/download/v1.0.1-windows-x64/PixaCast_1.0.1_x64-setup.exe).
+The setup EXE contains PixaCast, the casting engine, and Microsoft's offline WebView2 installer.
+It installs per user, adds a Start menu shortcut, and installs WebView2 automatically when needed.
+Setup works without Internet access. A running PixaCast is closed first so an active cast can stop cleanly.
 
-- **`PixaCast_1.0.0_x64-setup.exe`**: per-user install to `%LOCALAPPDATA%\PixaCast`, no administrator prompt,
-  Start-menu shortcut, uninstaller in Settings > Apps. Fetches the WebView2 runtime if it is missing. A running
-  PixaCast is closed first (a cast in progress is stopped cleanly).
-- **`PixaCast-v1.0.0-portable.zip`**: `PixaCast.exe`, `WebView2Loader.dll`, `resources\pixacast.exe` (the sender; Windows file names
-  ignore case, so it can't sit next to `PixaCast.exe`) and `README.txt`. Unzip and run; keep the folder together. Needs WebView2 (built into Windows 11).
+The [v1.0.0 portable ZIP](https://github.com/kyameinsahilwho/pixaos/releases/tag/v1.0.0)
+uses the WebView2 runtime already installed on the PC.
 
 The files are not code-signed, so SmartScreen warns on first start (More info > Run anyway). Requirements: Windows
 10/11 x64, a GPU with a hardware H.264 encoder (the sender prefers Intel Quick Sync; only Intel was tested), and the
@@ -92,7 +92,8 @@ cargo build --release      # -> C:/pxbuild/pixacast-app/release/pixacast-app.exe
 - The sender must be built first (`../sender`, `cargo build --release`): `bundle.resources` copies it next to the app.
 - Icons: `powershell -File scripts/make-icon.ps1`, then `npx -y @tauri-apps/cli@2 icon icons/source.png -o icons` in
   `src-tauri` (android/ios folders deleted).
-- Release (installer + portable zip into `<repo>/dist-release`): `bash scripts/release.sh`. It builds the sender
+- Release (installer + portable zip into `<repo>/dist-release`): `bash scripts/release.sh`. Add
+  `--installer-only` to build just the offline setup EXE. The script builds the sender
   and the app with `--remap-path-prefix` (keeps the builder's home folder out of panic messages), runs
   `npx -y @tauri-apps/cli@2 build --bundles nsis` with a config override that points `bundle.resources` at that
   sender build, then zips `PixaCast.exe` (renamed `pixacast-app.exe`), `WebView2Loader.dll`, `resources/pixacast.exe` and
