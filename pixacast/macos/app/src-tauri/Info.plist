@@ -3,9 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>PixaCast needs Screen Recording permission to mirror your Mac screen or window to your PixaPlay projector.</string>
-  <key>NSMicrophoneUsageDescription</key>
-  <string>PixaCast uses audio input (such as BlackHole) to stream system sound to your PixaPlay projector.</string>
+  <string>PixaCast needs permission to share your Mac screen and system audio with your PixaPlay projector.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>PixaCast discovers and streams to your PixaPlay projector over your local Wi-Fi network or Mac Internet Sharing.</string>
 </dict>

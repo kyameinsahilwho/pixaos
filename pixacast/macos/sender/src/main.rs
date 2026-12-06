@@ -2,8 +2,7 @@
 //!
 //! Video: child ffmpeg (AVFoundation screen capture + VideoToolbox H.264/HEVC) -> AUD-split
 //! Annex-B access units stamped with CFR slot times on the session clock (av.rs).
-//! Audio: AVFoundation loopback (BlackHole/Soundflower/etc. if installed, else continuous digital
-//! silence so the receiver's master audio clock stays locked).
+//! Audio: bundled ScreenCaptureKit system-audio helper or an explicit AVFoundation input.
 //! Network: PXC1 v1.0 handshake, framed media, control back-channel, make-before-break REQ_IDR
 //! and REQ_BITRATE encoder switching, backlog ABR, and clean SIGINT/SIGTERM BYE shutdown.
 //!
@@ -35,6 +34,7 @@ pub enum Event {
     Au { gen: u32, au: Vec<u8>, arrival: i64 },
     EncExit { gen: u32 },
     Audio(i64, Vec<u8>),
+    AudioCaptureFailed,
     Ctl(Frame),
     Preamble(u16, u16),
     Closed(String),
@@ -69,7 +69,7 @@ USAGE: pixacast --to IP[:PORT] [options]
   --window TITLE       crop capture to a visible macOS window matching TITLE
   --no-cursor          do not draw the mouse pointer
   --no-audio           video only (CONFIG.audio = null)
-  --audio-device IDX   explicit AVFoundation audio input index (auto-detects BlackHole by default)
+  --audio-device IDX   use an explicit AVFoundation input instead of system audio
   --source MODE        avf (default on macOS) | testsrc (synthetic test pattern)
   --stats              print one machine-readable status line per second (used by PixaCast.app)
   --seconds S          stop after S seconds (alias: --duration S)
@@ -101,12 +101,30 @@ struct Opts {
 }
 
 fn default_ffmpeg_path() -> String {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let bundled = dir.join("ffmpeg");
+            if bundled.is_file() {
+                return bundled.to_string_lossy().into_owned();
+            }
+        }
+    }
     for p in ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"] {
         if std::path::Path::new(p).is_file() {
             return p.to_string();
         }
     }
     "ffmpeg".to_string()
+}
+
+fn default_audio_helper_path() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    let bundled = exe.parent()?.join("pixacast-audio");
+    if bundled.is_file() {
+        Some(bundled.to_string_lossy().into_owned())
+    } else {
+        None
+    }
 }
 
 /// Convert `--bitrate` argument to kbps: values <= 100 are Mbps (e.g. 8 -> 8000),
@@ -339,7 +357,18 @@ fn run() -> i32 {
         let devs = macos::probe_avfoundation_devices(&o.enc.ffmpeg);
         o.enc.screen_index = macos::pick_screen_index(&devs, o.monitor);
         if let Some(win_title) = &o.window {
-            match macos::find_window_crop(win_title) {
+            let crop = if let Some(helper) = default_audio_helper_path().filter(|_| o.monitor == 0) {
+                std::process::Command::new(helper)
+                    .args(["--window-bounds", win_title])
+                    .output()
+                    .ok()
+                    .filter(|output| output.status.success())
+                    .and_then(|output| macos::parse_window_bounds(&String::from_utf8_lossy(&output.stdout), 1.0))
+                    .ok_or_else(|| format!("no visible window matching '{win_title}' on the primary display"))
+            } else {
+                macos::find_window_crop(win_title)
+            };
+            match crop {
                 Ok(crop) => o.enc.crop = Some(crop),
                 Err(e) => {
                     eprintln!("{}", e);
@@ -350,13 +379,18 @@ fn run() -> i32 {
         if o.audio {
             if let Some(idx) = o.audio_device {
                 resolved_audio_source = AudioSource::AvFoundation { ffmpeg: o.enc.ffmpeg.clone(), device_index: idx };
+            } else if let Some(helper) = default_audio_helper_path() {
+                if o.verbose {
+                    eprintln!("using bundled ScreenCaptureKit system audio helper: {}", helper);
+                }
+                resolved_audio_source = AudioSource::NativeHelper { path: helper };
             } else if let Some((idx, name)) = macos::pick_loopback_audio(&devs) {
                 if o.verbose {
                     eprintln!("using macOS loopback audio device [{}] {}", idx, name);
                 }
                 resolved_audio_source = AudioSource::AvFoundation { ffmpeg: o.enc.ffmpeg.clone(), device_index: idx };
             } else if o.verbose {
-                eprintln!("no loopback audio device (BlackHole) found; sending digital silence for master clock");
+                eprintln!("no audio helper or loopback device found; sending digital silence for master clock");
             }
         }
     } else if o.audio {
@@ -546,6 +580,10 @@ fn run() -> i32 {
             break;
         }
         match rx.recv_timeout(Duration::from_millis(20)) {
+            Ok(Event::AudioCaptureFailed) => {
+                end_reason = "audio capture stopped".into();
+                break;
+            }
             Ok(Event::Au { gen: g, au, arrival }) => {
                 if pending.as_ref().map(|p| p.gen) == Some(g) {
                     let p = pending.as_mut().unwrap();

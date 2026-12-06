@@ -289,7 +289,10 @@ pub fn classify(end: Option<&str>, stderr: &[String], code: Option<i32>, stopped
             return mk("error", "macOS stopped sharing the screen. Check Screen Recording permission and cast again.".into(), e.into());
         }
         if e.starts_with("encoder") {
-            return mk("error", "The Mac video encoder couldn't start. Make sure ffmpeg is installed (brew install ffmpeg) and cast again.".into(), e.into());
+            return mk("error", "The bundled video encoder couldn't start. Try casting again with HEVC off.".into(), e.into());
+        }
+        if e == "audio capture stopped" {
+            return mk("error", "macOS stopped sharing system audio. Allow PixaCast in Screen & System Audio Recording, then cast again.".into(), e.into());
         }
         return mk("error", format!("The cast stopped unexpectedly ({e}). Cast again."), e.into());
     }
@@ -315,7 +318,7 @@ pub fn classify(end: Option<&str>, stderr: &[String], code: Option<i32>, stopped
     } else if l.contains("not authorized") || l.contains("screen recording") {
         "macOS denied Screen Recording permission. Enable PixaCast in System Settings > Privacy & Security > Screen Recording, then restart."
     } else if l.starts_with("encoder") || l.contains("ffmpeg") {
-        "The Mac video encoder couldn't start. Make sure ffmpeg is installed (brew install ffmpeg) and cast again."
+        "The bundled video encoder couldn't start. Try casting again with HEVC off."
     } else if l.starts_with("bad address") || l.starts_with("error:") {
         "PixaCast passed the sender a bad setting. Reset the options and cast again."
     } else if code == Some(0) {
@@ -361,12 +364,23 @@ fn for_each_line(r: impl std::io::Read, mut f: impl FnMut(&str)) {
     }
 }
 
+#[cfg(target_os = "macos")]
+#[link(name = "CoreGraphics", kind = "framework")]
+extern "C" {
+    fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
+}
+
 pub fn start(o: CastOptions, sink: Sink) -> Result<CastInfo, String> {
     if !valid_target(&o.ip) {
         return Err("No projector address yet. Wait until PixaCast finds the projector, then cast.".into());
     }
     if is_casting() {
         return Err("PixaCast is already casting. Stop it first.".into());
+    }
+    #[cfg(target_os = "macos")]
+    if !unsafe { CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() } {
+        return Err("Allow PixaCast in System Settings → Privacy & Security → Screen & System Audio Recording, then cast again.".into());
     }
     let exe = sender_path().ok_or("The PixaCast sender binary (pixacast) is missing. Rebuild or reinstall PixaCast.")?;
     let mut child = Command::new(&exe)

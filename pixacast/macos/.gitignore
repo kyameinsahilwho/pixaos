@@ -16,3 +16,5 @@ dist/
 
 # Node / Tauri
 node_modules/
+app/src-tauri/resources/*
+!app/src-tauri/resources/.gitkeep

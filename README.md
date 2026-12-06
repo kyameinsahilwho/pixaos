@@ -29,8 +29,8 @@ The PixaCast **Windows sender** needs Windows 10/11 with an Intel GPU (Quick Syn
 Windows 11 with Iris Xe. The **receiver** is part of the PixaOS launcher (any Android 12 device could run it,
 but only this projector was tested).
 
-The [**macOS sender**](pixacast/macos/) targets macOS 12 or later. The release disk image is for Apple
-Silicon. It needs FFmpeg, and capturing system audio requires an audio loopback driver such as BlackHole.
+The [**macOS sender**](pixacast/macos/) runs on Apple Silicon with macOS 13 or later. The disk image includes
+FFmpeg and captures system audio through ScreenCaptureKit.
 
 ## Safety and rollback
 
@@ -151,7 +151,7 @@ the bind-mount block to the boot hook.
 3. Or use the CLI: `pixacast --to <projector-ip> --stats` ([`pixacast/sender/README.md`](pixacast/sender/README.md)),
    or the one-click script [`pixacast/PixaCast.cmd`](pixacast/PixaCast.cmd).
 
-On macOS, see the [release downloads](https://github.com/kyameinsahilwho/pixaos/releases/tag/v1.0.0)
+On macOS, see the [Apple Silicon release](https://github.com/kyameinsahilwho/pixaos/releases/tag/v1.0.1-macos-arm64)
 and the [macOS setup instructions](pixacast/macos/README.md). Put the Mac and the projector on the same
 network and grant PixaCast permission to record the screen.
 

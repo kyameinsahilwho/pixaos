@@ -1,5 +1,5 @@
 //! Titles of visible macOS application windows, for "Cast a window" (`--window TITLE`).
-//! Queries System Events via `osascript`, excluding PixaCast itself.
+//! Reads ScreenCaptureKit window names from the bundled helper.
 
 use std::collections::HashSet;
 #[cfg(target_os = "macos")]
@@ -22,31 +22,12 @@ pub fn parse_window_list(raw: &str) -> Vec<String> {
 
 #[cfg(target_os = "macos")]
 pub fn list() -> Vec<String> {
-    let script = r#"
-tell application "System Events"
-  set outList to ""
-  repeat with p in (application processes whose visible is true)
-    try
-      set pname to name of p
-      if pname is not "PixaCast" and pname is not "pixacast-app" then
-        repeat with w in windows of p
-          try
-            set wname to name of w
-            if wname is not "" then
-              set outList to outList & wname & " — " & pname & linefeed
-            end if
-          end try
-        end repeat
-      end if
-    end try
-  end repeat
-  return outList
-end tell
-"#;
-    Command::new("osascript")
-        .args(["-e", script])
+    let Some(sender) = crate::cast::sender_path() else { return Vec::new() };
+    Command::new(sender.with_file_name("pixacast-audio"))
+        .arg("--windows")
         .output()
         .ok()
+        .filter(|output| output.status.success())
         .map(|o| parse_window_list(&String::from_utf8_lossy(&o.stdout)))
         .unwrap_or_default()
 }

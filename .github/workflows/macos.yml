@@ -1,4 +1,4 @@
-name: Build and test PixaCast for macOS
+name: Build self-contained PixaCast for Apple Silicon
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 jobs:
   macos:
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: pixacast/macos
@@ -26,39 +26,59 @@ jobs:
       CARGO_BUILD_JOBS: 2
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Rust and FFmpeg
+      - name: Set up Rust and the protocol test encoder
         run: |
           rustup default stable
           command -v ffmpeg || brew install ffmpeg
 
-      - name: Build and test macOS bundles
+      - name: Build the Apple Silicon disk image
+        env:
+          APPLE_CERTIFICATE: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.APPLE_TEAM_ID || '' }}
         run: bash scripts/build-macos.sh
 
-      - name: Test PXC1 streaming against the reference receiver
+      - name: Verify the mounted app with system paths only
         run: |
+          mount="$(mktemp -d)"
+          image="$(echo dist/*.dmg)"
+          hdiutil verify "$image"
+          hdiutil attach "$image" -nobrowse -readonly -mountpoint "$mount"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/PixaCast.app"
+          resources="$app/Contents/Resources"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/pixacast-app"
+          for name in pixacast pixacast-audio ffmpeg; do
+            test -x "$resources/$name"
+            lipo -verify_arch arm64 "$resources/$name"
+            otool -L "$resources/$name"
+            if otool -L "$resources/$name" | grep -E '/opt/homebrew|/usr/local|/Cellar/'; then
+              echo "Unexpected external dependency in $name" >&2
+              exit 1
+            fi
+          done
+          env PATH=/usr/bin:/bin "$resources/pixacast" --help > /dev/null
+          env PATH=/usr/bin:/bin "$resources/pixacast-audio" --version
+          env PATH=/usr/bin:/bin "$resources/ffmpeg" -hide_banner -devices | grep avfoundation
+          env PATH=/usr/bin:/bin "$resources/ffmpeg" -hide_banner -encoders > "$RUNNER_TEMP/pxc-encoders"
+          grep h264_videotoolbox "$RUNNER_TEMP/pxc-encoders"
+          grep hevc_videotoolbox "$RUNNER_TEMP/pxc-encoders"
+          env PATH=/usr/bin:/bin "$resources/ffmpeg" -v error -f lavfi -i testsrc2=s=256x144 -frames:v 2 -vf 'scale=128:72,format=nv12' -f null -
+          test -r "$resources/FFmpeg-LGPL-2.1.txt"
           output="$(mktemp -d)"
           refrecv/target/release/pixacast-refrecv --bind 127.0.0.1:47821 --out "$output" --once &
           receiver="$!"
-          trap 'kill "$receiver" 2>/dev/null || true' EXIT
+          trap 'kill "$receiver" 2>/dev/null || true; hdiutil detach "$mount"' EXIT
           sleep 1
-          sender/target/release/pixacast --to 127.0.0.1:47821 --source testsrc --fps 30 --bitrate 4 --seconds 4 --stats
+          "$resources/pixacast" --ffmpeg "$(command -v ffmpeg)" --to 127.0.0.1:47821 --source testsrc --seconds 4 --stats
           wait "$receiver"
-
-      - name: Verify and name the release disk image
-        run: |
-          app="dist/PixaCast.app"
-          test -x "$app/Contents/Resources/pixacast"
-          lipo -archs "$app/Contents/MacOS/pixacast-app"
-          lipo -archs "$app/Contents/Resources/pixacast"
-          set -- dist/*.dmg
-          test "$#" -eq 1
-          hdiutil verify "$1"
-          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")"
-          mv "$1" "dist/PixaCast-v${version}-macOS-arm64.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PixaCast-macOS-arm64
-          path: pixacast/macos/dist/*.dmg
+          name: PixaCast-AppleSilicon-DMG
+          path: |
+            pixacast/macos/dist/*.dmg
+            pixacast/macos/dist/ffmpeg-*.tar.xz
           if-no-files-found: error
